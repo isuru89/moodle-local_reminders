@@ -396,9 +396,14 @@ function local_reminders_cron_pre($currtime, $timewindowstart) {
             $alreadysentuserids[] = $touser->id;
 
             try {
+                // Force the notification language to the recipient's preferred language.
+                $prevlang = force_current_language($touser->lang);
+
                 $eventdata = $reminderref->get_event_to_send($fromuser, $touser);
 
                 $mailresult = message_send($eventdata);
+
+                force_current_language($prevlang);
 
                 if (!$mailresult) {
                     mtrace("Could not send out reminder for event#$event->id to user $touser->id");
@@ -407,6 +412,7 @@ function local_reminders_cron_pre($currtime, $timewindowstart) {
                 }
             } catch (\Throwable $mex) {
                 $failedcount++;
+                force_current_language($prevlang);
                 mtrace('Error: local/reminders/lib.php local_reminders_cron(): '.$mex->getMessage());
             }
         }
@@ -616,9 +622,14 @@ function when_calendar_event_updated($updateevent, $changetype) {
     $ctxinfo->overduemessage = $CFG->local_reminders_overduewarnmessage ?? '';
     $ctxinfo->overduetitle = $CFG->local_reminders_overduewarnprefix ?? '';
     foreach ($sendusers as $touser) {
+        // Force the notification language to the recipient's preferred language.
+        $prevlang = force_current_language($touser->lang);
+
         $eventdata = $reminderref->get_updating_send_event($changetype, $fromuser, $touser, $ctxinfo);
 
         $mailresult = message_send($eventdata);
+
+        force_current_language($prevlang);
     }
     $reminderref->cleanup();
 }
