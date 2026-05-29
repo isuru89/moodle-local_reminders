@@ -46,6 +46,10 @@
  $string['caleventchangedheading'] = 'Recordatorios de cambios en eventos del calendario';
  $string['caleventchangedheadingdetails'] = 'Estas configuraciones se verificarán <strong>antes</strong> de considerar el tipo de evento individual.';
  $string['categoryheading'] = 'Recordatorios de eventos de categoría del curso';
+ $string['categorylangheading'] = 'Idioma del cuerpo del recordatorio por categoría del curso';
+ $string['categorylangheadingdesc'] = 'Opcional. Si se activa, el cuerpo de cada recordatorio se redacta en un idioma derivado del árbol de categorías del curso en lugar del idioma preferido del destinatario. El asunto del correo no se ve afectado.';
+ $string['categorylangmap'] = 'Mapeo de categoría a idioma';
+ $string['categorylangmap_desc'] = 'Una entrada por línea con el formato <code>NOMBRE CATEGORÍA:idioma</code> (por ejemplo <code>ESPAÑA:es</code>). Las líneas que empiezan por <code>#</code> y las líneas vacías se ignoran. La comparación no distingue mayúsculas ni acentos. Para cada evento, el plugin recorre el árbol de categorías del curso hacia arriba y usa el idioma asignado al ancestro coincidente más cercano.';
  $string['categorynosendforended'] = 'No enviar recordatorios para cursos completados:';
  $string['categorynosendforendeddescription'] = 'Si está marcado, no se enviarán recordatorios para los cursos completados.';
  $string['contentdescription'] = 'Descripción';
@@ -143,5 +147,7 @@
  $string['siteheading'] = 'Recordatorios de eventos del sitio';
  $string['taskreminder'] = 'Tarea de recordatorios';
  $string['titlesubjectprefix'] = 'Recordatorio';
+ $string['usecategorylang'] = 'Usar el idioma por categoría del curso';
+ $string['usecategorylang_desc'] = 'Si se activa, el cuerpo de los correos de recordatorio se redacta en el idioma definido para el ancestro coincidente más cercano dentro de la categoría del curso (ver el mapeo más abajo). Si se desactiva, se usa el idioma preferido del destinatario (comportamiento por defecto).';
  $string['userheading'] = 'Recordatorios de eventos de usuario';
  $string['useservertimezone'] = "Usar zona horaria del servidor";

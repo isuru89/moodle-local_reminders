@@ -396,8 +396,19 @@ function local_reminders_cron_pre($currtime, $timewindowstart) {
             $alreadysentuserids[] = $touser->id;
 
             try {
-                // Force the notification language to the recipient's preferred language.
-                $prevlang = force_current_language($touser->lang);
+                // Resolve the language for the notification body. When the category-language
+                // feature is enabled and the event's course matches a mapped ancestor category,
+                // use that language; otherwise fall back to the recipient's preferred language.
+                $langtoforce = null;
+                if (!empty($CFG->local_reminders_use_category_lang)) {
+                    $eventcourseid = isset($event->courseid) ? (int) $event->courseid
+                        : (isset($event->course) ? (int) $event->course : 0);
+                    $langtoforce = local_reminders_resolve_category_lang($eventcourseid);
+                }
+                if ($langtoforce === null) {
+                    $langtoforce = $touser->lang;
+                }
+                $prevlang = force_current_language($langtoforce);
 
                 $eventdata = $reminderref->get_event_to_send($fromuser, $touser);
 
@@ -622,8 +633,19 @@ function when_calendar_event_updated($updateevent, $changetype) {
     $ctxinfo->overduemessage = $CFG->local_reminders_overduewarnmessage ?? '';
     $ctxinfo->overduetitle = $CFG->local_reminders_overduewarnprefix ?? '';
     foreach ($sendusers as $touser) {
-        // Force the notification language to the recipient's preferred language.
-        $prevlang = force_current_language($touser->lang);
+        // Resolve the language for the notification body. When the category-language
+        // feature is enabled and the event's course matches a mapped ancestor category,
+        // use that language; otherwise fall back to the recipient's preferred language.
+        $langtoforce = null;
+        if (!empty($CFG->local_reminders_use_category_lang)) {
+            $eventcourseid = isset($event->courseid) ? (int) $event->courseid
+                : (isset($event->course) ? (int) $event->course : 0);
+            $langtoforce = local_reminders_resolve_category_lang($eventcourseid);
+        }
+        if ($langtoforce === null) {
+            $langtoforce = $touser->lang;
+        }
+        $prevlang = force_current_language($langtoforce);
 
         $eventdata = $reminderref->get_updating_send_event($changetype, $fromuser, $touser, $ctxinfo);
 

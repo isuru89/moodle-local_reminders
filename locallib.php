@@ -35,6 +35,132 @@ require_once($CFG->dirroot . '/local/reminders/contents/group_reminder.class.php
 require_once($CFG->dirroot . '/local/reminders/contents/due_reminder.class.php');
 
 /**
+ * Parses the configured category->language map.
+ *
+ * The map is a textarea setting with one entry per line in the form
+ * "CATEGORY NAME:lang". Empty lines and lines starting with "#" are ignored.
+ * Keys are normalized (accent-insensitive, lowercase) so lookups can be
+ * done case- and accent-insensitively.
+ *
+ * The parsed result is cached in a request-level static variable.
+ *
+ * @return array<string,string> normalized category name => language code.
+ */
+function local_reminders_get_category_lang_map() {
+    global $CFG;
+    static $cache = null;
+
+    if ($cache !== null) {
+        return $cache;
+    }
+
+    $cache = [];
+    $raw = isset($CFG->local_reminders_category_lang_map) ? (string) $CFG->local_reminders_category_lang_map : '';
+    if (trim($raw) === '') {
+        return $cache;
+    }
+
+    $lines = preg_split('/\r\n|\r|\n/', $raw);
+    foreach ($lines as $line) {
+        $line = trim($line);
+        if ($line === '' || strpos($line, '#') === 0) {
+            continue;
+        }
+        $pos = strpos($line, ':');
+        if ($pos === false) {
+            continue;
+        }
+        $name = trim(substr($line, 0, $pos));
+        $lang = trim(substr($line, $pos + 1));
+        if ($name === '' || $lang === '') {
+            continue;
+        }
+        $key = local_reminders_normalize_category_name($name);
+        if ($key === '') {
+            continue;
+        }
+        $cache[$key] = $lang;
+    }
+
+    return $cache;
+}
+
+/**
+ * Normalizes a category name for accent-insensitive, case-insensitive comparison.
+ *
+ * @param string $name raw category name.
+ * @return string normalized key.
+ */
+function local_reminders_normalize_category_name($name) {
+    $ascii = \core_text::specialtoascii((string) $name);
+    return trim(\core_text::strtolower($ascii));
+}
+
+/**
+ * Resolves the language code to use for the reminder body based on the
+ * course category hierarchy.
+ *
+ * Walks up the category tree of the given course and returns the language
+ * code mapped to the closest ancestor whose name matches an entry in the
+ * configured category->language map. Returns null when:
+ *   - the feature is disabled in settings,
+ *   - the course id is empty/invalid,
+ *   - the course has no category, or
+ *   - no ancestor category matches the map.
+ *
+ * @param int $courseid course id (0 for site/user events).
+ * @return string|null language code or null when no mapping applies.
+ */
+function local_reminders_resolve_category_lang($courseid) {
+    global $CFG, $DB;
+
+    if (empty($CFG->local_reminders_use_category_lang)) {
+        return null;
+    }
+    $courseid = (int) $courseid;
+    if ($courseid <= 0 || $courseid == SITEID) {
+        return null;
+    }
+
+    $map = local_reminders_get_category_lang_map();
+    if (empty($map)) {
+        return null;
+    }
+
+    static $coursecache = [];
+    if (array_key_exists($courseid, $coursecache)) {
+        return $coursecache[$courseid];
+    }
+
+    $catid = (int) $DB->get_field('course', 'category', ['id' => $courseid]);
+    if ($catid <= 0) {
+        $coursecache[$courseid] = null;
+        return null;
+    }
+
+    // Walk up the category tree, stopping at the first mapped ancestor.
+    // A hard depth limit protects against malformed data / cycles.
+    $maxdepth = 50;
+    $depth = 0;
+    while ($catid > 0 && $depth < $maxdepth) {
+        $cat = $DB->get_record('course_categories', ['id' => $catid], 'id, name, parent');
+        if (!$cat) {
+            break;
+        }
+        $key = local_reminders_normalize_category_name($cat->name);
+        if ($key !== '' && isset($map[$key])) {
+            $coursecache[$courseid] = $map[$key];
+            return $map[$key];
+        }
+        $catid = (int) $cat->parent;
+        $depth++;
+    }
+
+    $coursecache[$courseid] = null;
+    return null;
+}
+
+/**
  * Returns a list of upcoming activities for the given course,
  *
  * @param int $courseid course id.

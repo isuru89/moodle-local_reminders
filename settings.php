@@ -353,4 +353,19 @@ if ($hassiteconfig) {
     $settings->add(new admin_setting_configcheckbox('local_reminders_enable_categoryforcalevents',
             get_string('enabledforcalevents', 'local_reminders'),
             get_string('enabledforcaleventsdescription', 'local_reminders'), 0));
+
+    // CATEGORY-BASED LANGUAGE FOR REMINDER BODY.
+
+    $settings->add(new admin_setting_heading('local_reminders_heading_categorylang',
+            get_string('categorylangheading', 'local_reminders'),
+            get_string('categorylangheadingdesc', 'local_reminders')));
+
+    $settings->add(new admin_setting_configcheckbox('local_reminders_use_category_lang',
+            get_string('usecategorylang', 'local_reminders'),
+            get_string('usecategorylang_desc', 'local_reminders'), 0));
+
+    $settings->add(new admin_setting_configtextarea('local_reminders_category_lang_map',
+            get_string('categorylangmap', 'local_reminders'),
+            get_string('categorylangmap_desc', 'local_reminders'),
+            '', PARAM_RAW));
 }
