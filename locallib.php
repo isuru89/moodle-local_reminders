@@ -762,7 +762,9 @@ function get_users_of_course($courseid, $courseroleids, &$arraytoappend) {
 
     $context = context_course::instance($courseid);
     $PAGE->set_context($context);
-    $roleusers = get_role_users($courseroleids, $context, true, 'ra.id as ra_id, u.*');
+    // Only users actively enrolled in the course, so suspended/expired enrolments
+    // do not receive reminders for course (and category) level events.
+    $roleusers = get_active_role_users($courseroleids, $context);
     $senduserids = array_map(
     function($u) {
         return $u->id;
@@ -882,15 +884,59 @@ function get_correct_timeformat_user($user) {
  * Returns array of users active (not suspended) in the provided contexts and
  * at the same time belongs to the given roles.
  *
+ * Only users having a currently active enrolment in the course owning the given
+ * context are returned. An enrolment is considered active when the enrolment
+ * instance is enabled, the user enrolment is not suspended, and the current time
+ * falls within its start/end dates. This mirrors is_enrolled($context, $user, '', true).
+ *
  * @param array $activityroleids role ids
  * @param object $context context to search for users
  * @return array of user records
  */
 function get_active_role_users($activityroleids, $context) {
+    $now = time();
     return get_role_users($activityroleids, $context, true, 'ra.id as ra_id, u.*',
                     null, false, '', '', '',
-                    'ue.status = :userenrolstatus',
-                    ['userenrolstatus' => ENROL_USER_ACTIVE]);
+                    'ue.status = :userenrolstatus AND e.status = :enrolinstancestatus
+                     AND ue.timestart < :enroltimestart
+                     AND (ue.timeend = 0 OR ue.timeend > :enroltimeend)',
+                    [
+                        'userenrolstatus' => ENROL_USER_ACTIVE,
+                        'enrolinstancestatus' => ENROL_INSTANCE_ENABLED,
+                        'enroltimestart' => $now,
+                        'enroltimeend' => $now,
+                    ]);
+}
+
+/**
+ * Removes users who should never receive a reminder, whatever the event type is.
+ *
+ * Suspended, deleted and 'nologin' accounts are dropped here. Core only blocks
+ * emails to those accounts (see email_to_user in lib/moodlelib.php), so without
+ * this filter they keep receiving web/popup notifications.
+ *
+ * @param array $users array of user records to filter.
+ * @param boolean $showtrace whether to print logs or not.
+ * @return array filtered array of user records, keys preserved.
+ */
+function filter_inactive_accounts($users, $showtrace = false) {
+    if (empty($users)) {
+        return $users;
+    }
+
+    $filtered = [];
+    foreach ($users as $key => $user) {
+        if (empty($user) || !isset($user->id)) {
+            continue;
+        }
+        if (!empty($user->deleted) || !empty($user->suspended)
+                || (isset($user->auth) && $user->auth === 'nologin')) {
+            $showtrace && mtrace("    [Local Reminder] Skipping user {$user->id} - account suspended/deleted.");
+            continue;
+        }
+        $filtered[$key] = $user;
+    }
+    return $filtered;
 }
 
 /**
@@ -1140,7 +1186,9 @@ class reminder_ref {
      */
     public function __construct($reminder, $sendusers) {
         $this->reminder = $reminder;
-        $this->sendusers = $sendusers;
+        // Single choke point for every reminder type: suspended/deleted accounts
+        // must never be notified, neither by email nor by web notification.
+        $this->sendusers = filter_inactive_accounts($sendusers);
     }
 
     /**
