@@ -474,6 +474,10 @@ function handle_course_activity_event($event, $course, $cm, $options) {
         $sendusers = $info->filter_user_list($sendusers);
     }
 
+    // The three branches above (user override, group override and course users) must all
+    // respect the activity access restrictions, including the ones inherited from parent sections.
+    $sendusers = filter_users_by_activity_visibility($cm, $sendusers, $showtrace);
+
     // This is not pretty. But we can do better.
     if (strcmp($event->eventtype, 'gradingdue') == 0 && isset($context)) {
         $filteredusers = [];
@@ -932,6 +936,40 @@ function filter_inactive_accounts($users, $showtrace = false) {
         if (!empty($user->deleted) || !empty($user->suspended)
                 || (isset($user->auth) && $user->auth === 'nologin')) {
             $showtrace && mtrace("    [Local Reminder] Skipping user {$user->id} - account suspended/deleted.");
+            continue;
+        }
+        $filtered[$key] = $user;
+    }
+    return $filtered;
+}
+
+/**
+ * Removes users who cannot see the given activity.
+ *
+ * filter_user_list() from the Availability API only applies the conditions that support
+ * list filtering (group, grouping, profile...) and only looks at the module's own section,
+ * so restrictions by grade, completion or date, and the ones set on parent sections, pass
+ * through. is_user_visible() evaluates the user's modinfo, which covers all of them.
+ * Users that hold moodle/course:ignoreavailabilityrestrictions (teachers) keep seeing it.
+ *
+ * @param object $cm course module instance.
+ * @param array $users array of user records to filter.
+ * @param boolean $showtrace whether to print logs or not.
+ * @return array filtered array of user records, keys preserved.
+ */
+function filter_users_by_activity_visibility($cm, $users, $showtrace = false) {
+    if (empty($users)) {
+        return $users;
+    }
+
+    $filtered = [];
+    foreach ($users as $key => $user) {
+        if (empty($user) || !isset($user->id)) {
+            continue;
+        }
+        // Only the activity is checked here: enrolment is left to the code that builds the list.
+        if (!\core_availability\info_module::is_user_visible($cm, $user->id, false)) {
+            $showtrace && mtrace("    [Local Reminder] Skipping user {$user->id} - activity cm#{$cm->id} not available to user.");
             continue;
         }
         $filtered[$key] = $user;
