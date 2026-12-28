@@ -359,7 +359,7 @@ function local_reminders_cron_pre($currtime, $timewindowstart) {
                     $reminderref = process_unknown_event($event, $aheadday, $customtime, $activityroleids, REMINDERS_CALL_TYPE_PRE);
             }
 
-        } catch (Exception $ex) {
+        } catch (\Throwable $ex) {
             mtrace("  [Local Reminder - ERROR] Error occured when initializing ".
                     "for event#[$event->id] (type: $event->eventtype) ".$ex->getMessage());
             mtrace("  [Local Reminder - ERROR] ".$ex->getTraceAsString());

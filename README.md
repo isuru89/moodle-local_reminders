@@ -1,6 +1,6 @@
 # Moodle - Local Reminders
 ---
-![Version](https://img.shields.io/badge/version-v2.7.4-blue)
+![Version](https://img.shields.io/badge/version-v2.7.5-blue)
 ![Moodle Version](https://img.shields.io/badge/moodle-%3E%3D%203.5-orange)
 ![Maturiy](https://img.shields.io/badge/maturity-STABLE-brightgreen)
 ![License](https://img.shields.io/badge/license-GPL%20v3-green)
@@ -98,6 +98,13 @@ In addition to above, user can control reminders for calendar event changes per 
  | Explicit Reminder Activation | If checked, teachers or relevant authorities must explicitly enable reminders for each activity under course reminders settings page. | false |
 
 ## Changelog
+
+### v2.7.5
+  * Moodle 5.1, 5.2 and 5.3 support
+  * Fix: the task failed on every lesson with a date, and sent earlier reminders again on each run #211
+  * Fix: an error in one event no longer stops the others
+  * Fix: an overdue event in an excluded module no longer stops the other overdue reminders
+  * Fix: group events that belong to an activity
 
 ### v2.7.4
   * Moodle v5 support
