@@ -217,7 +217,7 @@ function send_overdue_activity_reminders($curtime, $timewindowstart, $activityro
             mtrace("  [Local Reminder] xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx");
             mtrace("  [Local Reminder]   Skipping overdue event #$event->id in excluded module '$event->modulename'!");
             mtrace("  [Local Reminder] xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx");
-            return;
+            continue;
         }
 
         if (has_disabled_reminders_for_activity($event->courseid, $event->id, 'enabledoverdue')) {
@@ -225,7 +225,12 @@ function send_overdue_activity_reminders($curtime, $timewindowstart, $activityro
             continue;
         }
 
-        $reminderref = process_activity_event($event, -1, null, $activityroleids, true, REMINDERS_CALL_TYPE_OVERDUE);
+        try {
+            $reminderref = process_activity_event($event, -1, null, $activityroleids, true, REMINDERS_CALL_TYPE_OVERDUE);
+        } catch (\Throwable $ex) {
+            mtrace("[LOCAL REMINDERS] Error: Could not prepare the overdue reminder for event#$event->id: ".$ex->getMessage());
+            continue;
+        }
         if (!isset($reminderref)) {
             mtrace('[LOCAL REMINDERS] Skipped post-activity event for '.$event->id);
             continue;

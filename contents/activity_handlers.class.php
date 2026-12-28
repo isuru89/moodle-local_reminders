@@ -444,16 +444,13 @@ class local_reminder_lesson_handler extends local_reminder_activity_handler {
      * @return array array of filtered users.
      */
     public function filter_authorized_users($users, $type, $activity, $course, $coursemodule, $coursemodulecontext) {
-        global $CFG;
-        require_once($CFG->dirroot . '/mod/lesson/lib.php');
-
         $filteredusers = [];
         foreach ($users as $auser) {
             $cansubmit = has_capability('mod/lesson:view', $coursemodulecontext, $auser);
             if (!$cansubmit) {
                 continue;
             }
-            $status = lesson_get_completion_state($course, $coursemodule, $auser->id, false);
+            $status = $this->check_completion_status($course, $coursemodule, $auser->id);
             if (!$status) {
                 $filteredusers[] = $auser;
             }
@@ -516,16 +513,13 @@ class local_reminder_survey_handler extends local_reminder_activity_handler {
      * @return array array of filtered users.
      */
     public function filter_authorized_users($users, $type, $activity, $course, $coursemodule, $coursemodulecontext) {
-        global $CFG;
-        require_once($CFG->dirroot . '/mod/survey/lib.php');
-
         $filteredusers = [];
         foreach ($users as $auser) {
             $cansubmit = has_capability('mod/survey:participate', $coursemodulecontext, $auser);
             if (!$cansubmit) {
                 continue;
             }
-            $status = survey_get_completion_state($course, $coursemodule, $auser->id, false);
+            $status = $this->check_completion_status($course, $coursemodule, $auser->id);
             if (!$status) {
                 $filteredusers[] = $auser;
             }
