@@ -862,7 +862,7 @@ function filter_user_group_overrides($event, $sendusers, $showtrace) {
  * @return array users in an array
  */
 function get_users_in_group($group, $showtrace = false) {
-    global $DB;
+    global $DB, $CFG;
 
     $sendusers = [];
     $context = context_course::instance($group->courseid);
@@ -878,6 +878,14 @@ function get_users_in_group($group, $showtrace = false) {
             }
         }
     }
+
+    // filter out users who already completed the course
+    if ($group->courseid > 0 && isset($CFG->local_reminders_groupnoreminderscoursecompleted)
+            && $CFG->local_reminders_groupnoreminderscoursecompleted) {
+        $course = $DB->get_record('course', ['id' => $group->courseid]);
+        $sendusers = filter_course_completed_users($sendusers, $course);
+    }
+
     return $sendusers;
 }
 
@@ -990,13 +998,13 @@ function filter_course_completed_users($users, $course) {
 
     $resultusers = [];
     $cinfo = new completion_info($course);
-    foreach ($users as $userid) {
+    foreach ($users as $auser) {
         if ($cinfo->is_enabled()) {
-            if ($cinfo->is_course_complete($userid)) {
+            if ($cinfo->is_course_complete($auser->id)) {
                 continue;
             }
         }
-        $resultusers[] = $userid;
+        $resultusers[] = $auser;
     }
 
     return $resultusers;

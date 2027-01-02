@@ -309,6 +309,11 @@ if ($hassiteconfig) {
     $settings->add(new admin_setting_heading('local_reminders_group_heading',
             get_string('groupheading', 'local_reminders'), ''));
 
+    // Settings regarding no reminders when associated course has completed.
+    $settings->add(new admin_setting_configcheckbox('local_reminders_groupnoreminderscoursecompleted',
+            get_string('activityignorecoursecompletes', 'local_reminders'),
+            get_string('activityignorecoursecompletesdetails', 'local_reminders'), 1));
+
     $settings->add(new admin_setting_configcheckbox('local_reminders_groupshowname',
             get_string('groupshowname', 'local_reminders'),
             get_string('explaingroupshowname', 'local_reminders'), 1));
