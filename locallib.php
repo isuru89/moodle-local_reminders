@@ -320,7 +320,7 @@ function send_overdue_activity_reminders($curtime, $timewindowstart, $activityro
  * @return reminder_ref reminder reference instance.
  */
 function handle_course_activity_event($event, $course, $cm, $options) {
-    global $DB;
+    global $DB, $CFG;
 
     $showtrace = $options->showtrace;
     $aheadday = $options->aheadday;
@@ -392,6 +392,12 @@ function handle_course_activity_event($event, $course, $cm, $options) {
 
     $reminder->set_activity($event->modulename, $activityobj);
     $filteredusers = $reminder->filter_authorized_users($sendusers, $options->calltype);
+
+    // filter out users who already completed the course
+    if (isset($CFG->local_reminders_noremindersforcoursecompleted) && $CFG->local_reminders_noremindersforcoursecompleted) {
+        $filteredusers = filter_course_completed_users($filteredusers, $course);
+    }
+
     return new reminder_ref($reminder, $filteredusers);
 }
 
@@ -963,6 +969,37 @@ function get_from_user() {
         $fromuser = get_admin();
     }
     return $fromuser;
+}
+
+/**
+ * Returns a filtered set of users who have not yet completed the course.
+ * If course completion is not enabled, then no filtering will be applied.
+ *
+ * @param array $users array of users to filter.
+ * @param mixed $course course instance.
+ * @return array filtered set of users who has not yet completed the course.
+ */
+function filter_course_completed_users($users, $course) {
+    global $CFG;
+
+    if (empty($users)) {
+        return [];
+    }
+
+    require_once($CFG->dirroot . '/lib/completionlib.php');
+
+    $resultusers = [];
+    $cinfo = new completion_info($course);
+    foreach ($users as $userid) {
+        if ($cinfo->is_enabled()) {
+            if ($cinfo->is_course_complete($userid)) {
+                continue;
+            }
+        }
+        $resultusers[] = $userid;
+    }
+
+    return $resultusers;
 }
 
 /**

@@ -238,6 +238,11 @@ if ($hassiteconfig) {
             get_string('activityignoreincompletes', 'local_reminders'),
             get_string('activityignoreincompletesdetails', 'local_reminders'), 1));
 
+    // Settings regarding no reminders when associated course has completed.
+    $settings->add(new admin_setting_configcheckbox('local_reminders_noremindersforcoursecompleted',
+            get_string('activityignorecoursecompletes', 'local_reminders'),
+            get_string('activityignorecoursecompletesdetails', 'local_reminders'), 1));
+
     $settings->add(new admin_setting_configcheckbox('local_reminders_enableoverdueactivityreminders',
             get_string('overdueactivityreminders', 'local_reminders'),
             get_string('overdueactivityremindersdescription', 'local_reminders'), 1));
