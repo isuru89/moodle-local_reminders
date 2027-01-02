@@ -107,6 +107,37 @@ function has_disabled_reminders_for_activity($courseid, $eventid, $keytocheck=RE
 }
 
 /**
+ * Returns true if no reminders to send has been scheduled for this course.
+ * This will check local_reminders_activityconf table to figure it out
+ * if the course reminders have been already explictly overridden or not.
+ *
+ * @param mixed $courseid course id.
+ * @param mixed $eventid event id.
+ * @param mixed $aheadday number of days ahead of this event belongs to.
+ * @param mixed $customtime contains the custom time value and unit (if configured).
+ * @return bool true if reminders can be sent, otherwise false.
+ */
+function has_disabled_reminders_for_course($courseid, $eventid, $aheadday=null, $customtime=null) {
+    $aheaddaykey = "days$aheadday";
+
+    $coursesettings = fetch_course_activity_settings($courseid, $eventid);
+    if (empty($coursesettings)) {
+        // not overridden in course level.
+        return false;
+    }
+
+    if (array_key_exists(REMINDERS_ENABLED_KEY, $coursesettings) && !$coursesettings[REMINDERS_ENABLED_KEY]) {
+        return true;
+    } else if (array_key_exists($aheaddaykey, $coursesettings) && !$coursesettings[$aheaddaykey]) {
+        return true;
+    } else if ($customtime && array_key_exists("custom", $customtime) && !$customtime["custom"]) {
+        return true;
+    }
+
+    return false;
+}
+
+/**
  * Returns true if reminders can be sent to the given event based on Moodle configured settings.
  *
  * @param object $event event instance reference.
@@ -445,8 +476,9 @@ function process_course_event($event, $aheadday, $customtime=null, $courseroleid
     if (is_course_hidden_and_denied($course)) {
         $showtrace && mtrace("  [Local Reminder] Course is hidden. No reminders will be sent.");
         return null;
-    } else if (has_disabled_reminders_for_activity($event->courseid, $event->id)) {
-        $showtrace && mtrace("  [Local Reminder] Specific course reminders are disabled. Skipping.");
+    } else if (has_disabled_reminders_for_course($event->courseid, $event->id, $aheadday, $customtime)) {
+        $showtrace && mtrace("  [Local Reminder] Specific course reminders are disabled in ".
+            " course level or globally. Skipping.");
         return null;
     }
 
